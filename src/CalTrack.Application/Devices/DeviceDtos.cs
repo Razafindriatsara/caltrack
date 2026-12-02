@@ -1,3 +1,4 @@
+using CalTrack.Application.Loans;
 using CalTrack.Domain.Calibrations;
 using CalTrack.Domain.Devices;
 
@@ -87,4 +88,5 @@ public sealed record DeviceDetails(
     DeviceStatus Status,
     DateOnly? NextCalibrationDueOn,
     AvailabilityDto Availability,
+    LoanDto? OpenLoan,
     IReadOnlyList<CalibrationDto> Calibrations);

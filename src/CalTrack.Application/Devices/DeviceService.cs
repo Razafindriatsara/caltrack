@@ -1,5 +1,6 @@
 using CalTrack.Application.Abstractions;
 using CalTrack.Application.Common;
+using CalTrack.Application.Loans;
 using CalTrack.Domain.Calibrations;
 using CalTrack.Domain.Devices;
 
@@ -163,7 +164,8 @@ public sealed class DeviceService(
 
     private DeviceDetails ToDetails(Device device)
     {
-        var (allowed, reason) = device.CanBeLoanedOn(clock.Today());
+        var today = clock.Today();
+        var (allowed, reason) = device.CanBeLoanedOn(today);
 
         return new DeviceDetails(
             device.Id,
@@ -178,6 +180,8 @@ public sealed class DeviceService(
             device.Status,
             device.NextCalibrationDueOn,
             new AvailabilityDto(allowed, reason),
+            // Laufende Ausleihe, falls es eine gibt, sonst null.
+            device.OpenLoan is { } loan ? LoanDto.From(loan, today) : null,
             SortedCalibrations(device));
     }
 }

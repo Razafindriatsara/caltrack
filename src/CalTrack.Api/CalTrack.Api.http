@@ -2,48 +2,78 @@
 # Visual Studio und Rider zeigen über jeder Anfrage einen "Senden"-Knopf.
 # In VS Code geht das mit der Erweiterung "REST Client".
 # Vorher: Datenbank starten (docker compose up -d) und die API starten.
+#
+# Reihenfolge: Zuerst eine der Anmeldungen senden. Das Token wird automatisch
+# in den folgenden Anfragen verwendet ({{token}}).
 
 @base = http://localhost:5275
+@password = CalTrack!2026
 
-### Läuft die API?
+### Läuft die API? (ohne Anmeldung)
 GET {{base}}/health
 
-### Alle Gerätearten
-GET {{base}}/api/device-types
+### ---------------------------------------------------------------
+### Anmelden. EINE davon senden, je nachdem welche Rolle du testen willst.
+### ---------------------------------------------------------------
 
-### Neue Geräteart
-POST {{base}}/api/device-types
+### Als Laborleitung anmelden
+# @name login
+POST {{base}}/api/auth/login
 Content-Type: application/json
 
-{
-  "name": "Funktionsgenerator",
-  "calibrationIntervalMonths": 12
-}
+{ "email": "laborleitung@caltrack.local", "password": "{{password}}" }
 
-### Alle Standorte
-GET {{base}}/api/locations
-
-### Neuer Standort
-POST {{base}}/api/locations
+### Als Mitarbeiter anmelden
+# @name login
+POST {{base}}/api/auth/login
 Content-Type: application/json
 
-{
-  "building": "C",
-  "room": "0.08"
-}
+{ "email": "mitarbeiter@caltrack.local", "password": "{{password}}" }
+
+### Als Admin anmelden
+# @name login
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@caltrack.local", "password": "{{password}}" }
+
+@token = {{login.response.body.$.accessToken}}
+
+### ---------------------------------------------------------------
+### Geräte (lesen: alle Rollen, ändern: Laborleitung)
+### ---------------------------------------------------------------
 
 ### Geräteliste, Seite 1
 GET {{base}}/api/devices?page=1&pageSize=20
+Authorization: Bearer {{token}}
 
 ### Suche nach "multi" (Groß- und Kleinschreibung egal)
 GET {{base}}/api/devices?search=multi
+Authorization: Bearer {{token}}
 
 ### Nur freie Geräte
 GET {{base}}/api/devices?status=Available
+Authorization: Bearer {{token}}
 
-### Neues Gerät
-# Ids aus den Antworten oben einsetzen.
+### Gerätedetails (Id aus der Liste einsetzen)
+GET {{base}}/api/devices/ID-DES-GERAETS
+Authorization: Bearer {{token}}
+
+### Darf das Gerät heute ausgeliehen werden?
+GET {{base}}/api/devices/ID-DES-GERAETS/availability
+Authorization: Bearer {{token}}
+
+### Alle Gerätearten
+GET {{base}}/api/device-types
+Authorization: Bearer {{token}}
+
+### Alle Standorte
+GET {{base}}/api/locations
+Authorization: Bearer {{token}}
+
+### Neues Gerät (nur Laborleitung)
 POST {{base}}/api/devices
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -55,32 +85,57 @@ Content-Type: application/json
   "locationId": "ID-DES-STANDORTS"
 }
 
-### Gerätedetails
-GET {{base}}/api/devices/ID-DES-GERAETS
-
-### Darf das Gerät heute ausgeliehen werden?
-GET {{base}}/api/devices/ID-DES-GERAETS/availability
-
-### Kalibrierung eintragen
+### Kalibrierung eintragen (nur Laborleitung)
 POST {{base}}/api/devices/ID-DES-GERAETS/calibrations
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{
-  "calibratedOn": "2026-12-01",
-  "result": "Passed",
-  "inspector": "Kalibrierlabor Süd"
-}
+{ "calibratedOn": "2026-12-01", "result": "Passed", "inspector": "Kalibrierlabor Süd" }
 
-### Kalibrierprotokoll
-GET {{base}}/api/devices/ID-DES-GERAETS/calibrations
-
-### Standort ändern
-PUT {{base}}/api/devices/ID-DES-GERAETS/location
-Content-Type: application/json
-
-{
-  "locationId": "ID-DES-STANDORTS"
-}
-
-### Ausmustern
+### Ausmustern (nur Laborleitung)
 POST {{base}}/api/devices/ID-DES-GERAETS/retire
+Authorization: Bearer {{token}}
+
+### ---------------------------------------------------------------
+### Ausleihe (alle Rollen)
+### ---------------------------------------------------------------
+
+### Gerät ausleihen (Rückgabedatum höchstens 90 Tage in der Zukunft)
+POST {{base}}/api/devices/ID-DES-GERAETS/loan
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "plannedReturnOn": "2026-12-20" }
+
+### Gerät zurückgeben
+POST {{base}}/api/devices/ID-DES-GERAETS/return
+Authorization: Bearer {{token}}
+
+### Meine laufenden Ausleihen
+GET {{base}}/api/loans/mine?openOnly=true
+Authorization: Bearer {{token}}
+
+### Alle überfälligen Ausleihen (nur Laborleitung)
+GET {{base}}/api/loans?overdueOnly=true
+Authorization: Bearer {{token}}
+
+### ---------------------------------------------------------------
+### Benutzer (nur Admin)
+### ---------------------------------------------------------------
+
+### Neuen Benutzer registrieren (ohne Anmeldung). Er hat danach noch KEINE Rolle.
+POST {{base}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "neu@caltrack.local", "password": "Neu!Passwort1" }
+
+### Alle Benutzer mit Rolle
+GET {{base}}/api/users
+Authorization: Bearer {{token}}
+
+### Rolle setzen (Admin, LabManager oder Employee)
+PUT {{base}}/api/users/ID-DES-BENUTZERS/role
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "role": "Employee" }

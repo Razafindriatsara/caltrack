@@ -31,6 +31,7 @@ internal sealed class GlobalExceptionHandler(
             DomainException => (StatusCodes.Status400BadRequest, "Regel verletzt"),
             NotFoundException => (StatusCodes.Status404NotFound, "Nicht gefunden"),
             ConflictException => (StatusCodes.Status409Conflict, "Konflikt"),
+            ForbiddenException => (StatusCodes.Status403Forbidden, "Nicht erlaubt"),
 
             // 23505 ist der PostgreSQL-Code für "eindeutiger Wert schon vorhanden".
             // Passiert, wenn zwei Anfragen gleichzeitig dieselbe Inventarnummer anlegen.

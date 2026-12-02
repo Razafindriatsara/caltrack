@@ -1,4 +1,6 @@
+using CalTrack.Api.Validation;
 using CalTrack.Application.Locations;
+using CalTrack.Application.Security;
 
 namespace CalTrack.Api.Endpoints;
 
@@ -9,7 +11,9 @@ internal static class LocationEndpoints
 {
     public static IEndpointRouteBuilder MapLocationEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/locations").WithTags("Standorte");
+        var group = app.MapGroup("/api/locations")
+            .WithTags("Standorte")
+            .RequireAuthorization(Policies.Staff);
 
         // GET /api/locations -> alle Standorte
         group.MapGet("/", (LocationService service, CancellationToken ct) =>
@@ -23,6 +27,8 @@ internal static class LocationEndpoints
                 return Results.Created($"/api/locations/{created.Id}", created);
             })
             .WithSummary("Standort anlegen")
+            .RequireAuthorization(Policies.LabManagement)
+            .WithValidation<CreateLocationRequest>()
             .Produces<LocationDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);

@@ -1,4 +1,6 @@
 using CalTrack.Application.Abstractions;
+using CalTrack.Application.Users;
+using CalTrack.Infrastructure.Identity;
 using CalTrack.Infrastructure.Persistence;
 using CalTrack.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ namespace CalTrack.Infrastructure;
 
 /// <summary>
 /// Meldet Datenbank und Repositories beim DI-Container an.
+/// Identity selbst (Login, Tokens) meldet die API an, weil es Web-Funktionen braucht.
 /// </summary>
 public static class DependencyInjection
 {
@@ -29,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IDeviceRepository, DeviceRepository>();
         services.AddScoped<IDeviceTypeRepository, DeviceTypeRepository>();
         services.AddScoped<ILocationRepository, LocationRepository>();
+        services.AddScoped<ILoanRepository, LoanRepository>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
 
         return services;
     }

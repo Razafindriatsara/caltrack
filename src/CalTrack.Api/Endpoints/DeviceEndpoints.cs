@@ -1,5 +1,7 @@
+using CalTrack.Api.Validation;
 using CalTrack.Application.Common;
 using CalTrack.Application.Devices;
+using CalTrack.Application.Security;
 using CalTrack.Domain.Devices;
 
 namespace CalTrack.Api.Endpoints;
@@ -11,7 +13,10 @@ internal static class DeviceEndpoints
 {
     public static IEndpointRouteBuilder MapDeviceEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/devices").WithTags("Geräte");
+        // Lesen dürfen alle mit einer Rolle. Ändern nur Laborleitung und Admin (siehe unten).
+        var group = app.MapGroup("/api/devices")
+            .WithTags("Geräte")
+            .RequireAuthorization(Policies.Staff);
 
         // GET /api/devices?search=osz&status=Available&page=1&pageSize=20
         // [AsParameters] liest alle Eigenschaften von DeviceQuery aus der Adresse (Query-String).
@@ -35,6 +40,8 @@ internal static class DeviceEndpoints
                 return Results.Created($"/api/devices/{created.Id}", created);
             })
             .WithSummary("Gerät anlegen")
+            .RequireAuthorization(Policies.LabManagement)
+            .WithValidation<CreateDeviceRequest>()
             .Produces<DeviceDetails>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -45,6 +52,8 @@ internal static class DeviceEndpoints
                 (Guid id, MoveDeviceRequest request, DeviceService service, CancellationToken ct) =>
                     service.MoveAsync(id, request, ct))
             .WithSummary("Standort ändern")
+            .RequireAuthorization(Policies.LabManagement)
+            .WithValidation<MoveDeviceRequest>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         // POST /api/devices/{id}/retire -> ausmustern
@@ -52,6 +61,7 @@ internal static class DeviceEndpoints
         group.MapPost("/{id:guid}/retire", (Guid id, DeviceService service, CancellationToken ct) =>
                 service.RetireAsync(id, ct))
             .WithSummary("Gerät ausmustern")
+            .RequireAuthorization(Policies.LabManagement)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -78,6 +88,8 @@ internal static class DeviceEndpoints
                 })
             .WithTags("Kalibrierungen")
             .WithSummary("Kalibrierung eintragen")
+            .RequireAuthorization(Policies.LabManagement)
+            .WithValidation<RecordCalibrationRequest>()
             .Produces<CalibrationDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);

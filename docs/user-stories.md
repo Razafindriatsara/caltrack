@@ -3,6 +3,8 @@
 Format: Als *Rolle* möchte ich *Ziel*, damit *Nutzen*.
 Jede Story bekommt später ein GitHub Issue mit derselben Nummer.
 
+Erledigt (Etappe 1 und 2): US-01 bis US-08 und US-14. US-09 ist als API fertig (`GET /api/loans?overdueOnly=true`), die Oberfläche folgt in Etappe 3.
+
 | Nr. | Story | Akzeptanzkriterien | Etappe |
 | --- | --- | --- | --- |
 | US-01 | Als Laborleitung möchte ich ein Gerät anlegen, damit es im Bestand erscheint. | Pflichtfelder: Inventarnummer, Bezeichnung, Hersteller, Seriennummer, Art, Standort. Inventarnummer ist eindeutig. | 1 |

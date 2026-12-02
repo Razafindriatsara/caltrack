@@ -1,4 +1,6 @@
+using CalTrack.Api.Validation;
 using CalTrack.Application.DeviceTypes;
+using CalTrack.Application.Security;
 
 namespace CalTrack.Api.Endpoints;
 
@@ -14,7 +16,10 @@ internal static class DeviceTypeEndpoints
     {
         // Eine Gruppe: alle Adressen beginnen mit /api/device-types.
         // WithTags sortiert die Endpunkte in der API-Doku unter "Gerätearten".
-        var group = app.MapGroup("/api/device-types").WithTags("Gerätearten");
+        // RequireAuthorization: Nur angemeldete Personen mit einer Rolle kommen hier hinein.
+        var group = app.MapGroup("/api/device-types")
+            .WithTags("Gerätearten")
+            .RequireAuthorization(Policies.Staff);
 
         // GET /api/device-types  -> alle Gerätearten
         group.MapGet("/", (DeviceTypeService service, CancellationToken ct) =>
@@ -29,6 +34,8 @@ internal static class DeviceTypeEndpoints
                 return Results.Created($"/api/device-types/{created.Id}", created);
             })
             .WithSummary("Geräteart anlegen")
+            .RequireAuthorization(Policies.LabManagement)   // zusätzlich: nur Laborleitung und Admin
+            .WithValidation<CreateDeviceTypeRequest>()
             .Produces<DeviceTypeDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -39,6 +46,8 @@ internal static class DeviceTypeEndpoints
                 (Guid id, ChangeIntervalRequest request, DeviceTypeService service, CancellationToken ct) =>
                     service.ChangeIntervalAsync(id, request, ct))
             .WithSummary("Kalibrierintervall ändern")
+            .RequireAuthorization(Policies.LabManagement)
+            .WithValidation<ChangeIntervalRequest>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;

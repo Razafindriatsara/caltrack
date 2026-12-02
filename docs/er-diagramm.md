@@ -60,7 +60,7 @@ erDiagram
 - Eine Geräteart hat viele Geräte. Ein Gerät hat genau eine Art.
 - Ein Gerät hat viele Kalibrierungen. Gültig ist immer die neueste.
 - Ein Gerät hat viele Ausleihen, aber höchstens eine offene (ReturnedOn ist leer).
-- USER kommt in Etappe 2 von ASP.NET Core Identity. Deshalb ist die Id ein Text.
+- USER ist die Tabelle AspNetUsers von ASP.NET Core Identity (dazu AspNetRoles und AspNetUserRoles für die Rollen). Deshalb ist die Id ein Text.
 - Status und Ergebnis stehen als Text in der Tabelle, damit sie auch ohne Code lesbar sind.
 - Eindeutige Indizes: Inventarnummer, Name der Geräteart, Gebäude plus Raum, höchstens eine offene Ausleihe pro Gerät.
 - `NextDueOn` wird gespeichert und nicht jedes Mal neu berechnet. So bleibt die Historie richtig, wenn sich das Intervall ändert.

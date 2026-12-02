@@ -2,12 +2,17 @@
 // Hier wird die Anwendung zusammengebaut: erst die Dienste registrieren, dann die Endpunkte festlegen.
 
 using System.Text.Json.Serialization;
+using CalTrack.Api.Auth;
 using CalTrack.Api.Endpoints;
 using CalTrack.Api.ErrorHandling;
+using CalTrack.Api.OpenApi;
 using CalTrack.Application;
 using CalTrack.Application.Common;
+using CalTrack.Application.Security;
 using CalTrack.Infrastructure;
+using CalTrack.Infrastructure.Identity;
 using CalTrack.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -18,6 +23,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Unsere eigenen Schichten. Die Details stehen in den jeweiligen DependencyInjection.cs.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Anmeldung, Rollen und Berechtigungsregeln (siehe Auth/AuthSetup.cs).
+builder.Services.AddCalTrackAuth();
 
 // TimeProvider liefert die aktuelle Zeit.
 // Wir holen "heute" immer über diesen Dienst und nie direkt über DateTime.Now.
@@ -33,7 +41,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 // OpenAPI beschreibt alle Endpunkte maschinenlesbar (/openapi/v1.json).
-builder.Services.AddOpenApi();
+// Der Transformer trägt die Anmeldung per Bearer-Token ein.
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecurityTransformer>());
 
 var app = builder.Build();
 
@@ -50,32 +59,67 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference(options => options.WithTitle("CalTrack API"));
 
-    // Datenbank auf den neuesten Stand bringen und Beispieldaten anlegen.
+    // Datenbank auf den neuesten Stand bringen, Rollen, Testbenutzer und Beispieldaten anlegen.
     // Im echten Betrieb macht man Migrationen bewusst als eigenen Schritt, nicht beim Start.
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<CalTrackDbContext>();
-    await db.Database.MigrateAsync();
-    await DevelopmentSeeder.SeedAsync(db, TimeProvider.System.Today());
+    await PrepareDevelopmentDatabaseAsync(app);
 }
 
 app.UseHttpsRedirection();
 
+// Erst feststellen, WER anfragt (Token prüfen), dann, OB er darf.
+// Die Reihenfolge ist wichtig.
+app.UseAuthentication();
+app.UseAuthorization();
+
 // --- 3. Endpunkte ----------------------------------------------------------
 
-// Einfacher Gesundheitscheck. Docker und das Hosting fragen ihn ab,
-// um zu sehen, ob die Anwendung läuft.
+// Einfacher Gesundheitscheck, ohne Anmeldung. Docker und das Hosting fragen ihn ab.
 app.MapGet("/health", (TimeProvider clock) => Results.Ok(new
 {
     status = "ok",
     serverTime = clock.GetLocalNow()
 }))
-.WithTags("System");
+.WithTags("System")
+.AllowAnonymous();
+
+// Fertige Endpunkte von Identity: /api/auth/register, /api/auth/login, /api/auth/refresh, ...
+app.MapGroup("/api/auth")
+    .WithTags("Anmeldung")
+    .MapIdentityApi<AppUser>();
 
 app.MapDeviceTypeEndpoints();
 app.MapLocationEndpoints();
 app.MapDeviceEndpoints();
+app.MapLoanEndpoints();
+app.MapUserEndpoints();
 
 app.Run();
+
+// Bereitet die Datenbank für die Entwicklung vor.
+// "static" und am Ende der Datei: eine lokale Funktion, die nur hier gebraucht wird.
+static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
+{
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+
+    var db = services.GetRequiredService<CalTrackDbContext>();
+    await db.Database.MigrateAsync();
+
+    // Rollen anlegen
+    await IdentitySeeder.EnsureRolesAsync(services.GetRequiredService<RoleManager<IdentityRole>>());
+
+    // Testbenutzer anlegen. Das Passwort steht in appsettings.Development.json.
+    var password = app.Configuration["DevUsers:Password"]
+        ?? throw new InvalidOperationException("DevUsers:Password fehlt in appsettings.Development.json.");
+    var users = services.GetRequiredService<UserManager<AppUser>>();
+    await IdentitySeeder.EnsureUserAsync(users, "admin@caltrack.local", password, Roles.Admin);
+    await IdentitySeeder.EnsureUserAsync(users, "laborleitung@caltrack.local", password, Roles.LabManager);
+    await IdentitySeeder.EnsureUserAsync(users, "mitarbeiter@caltrack.local", password, Roles.Employee);
+    await IdentitySeeder.EnsureUserAsync(users, "kollegin@caltrack.local", password, Roles.Employee);
+
+    // Beispielgeräte
+    await DevelopmentSeeder.SeedAsync(db, TimeProvider.System.Today());
+}
 
 // Diese leere Klasse macht "Program" für Integrationstests sichtbar (WebApplicationFactory).
 public partial class Program;

@@ -6,6 +6,7 @@
     <Project Path="src/CalTrack.Infrastructure/CalTrack.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CalTrack.Api.IntegrationTests/CalTrack.Api.IntegrationTests.csproj" />
     <Project Path="tests/CalTrack.Domain.Tests/CalTrack.Domain.Tests.csproj" />
   </Folder>
 </Solution>

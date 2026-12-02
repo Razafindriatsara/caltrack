@@ -1,6 +1,8 @@
 using CalTrack.Application.Devices;
 using CalTrack.Application.DeviceTypes;
+using CalTrack.Application.Loans;
 using CalTrack.Application.Locations;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CalTrack.Application;
@@ -18,6 +20,12 @@ public static class DependencyInjection
         services.AddScoped<DeviceTypeService>();
         services.AddScoped<LocationService>();
         services.AddScoped<DeviceService>();
+        services.AddScoped<LoanService>();
+
+        // Findet alle Validatoren in diesem Projekt automatisch und meldet sie an.
+        // Ein neuer Validator muss also nirgends extra eingetragen werden.
+        services.AddValidatorsFromAssemblyContaining<LoanService>();
+
         return services;
     }
 }

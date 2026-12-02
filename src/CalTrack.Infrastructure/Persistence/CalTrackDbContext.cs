@@ -3,6 +3,8 @@ using CalTrack.Domain.Calibrations;
 using CalTrack.Domain.Common;
 using CalTrack.Domain.Devices;
 using CalTrack.Domain.Loans;
+using CalTrack.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace CalTrack.Infrastructure.Persistence;
@@ -11,11 +13,14 @@ namespace CalTrack.Infrastructure.Persistence;
 /// Der DbContext ist die Verbindung zwischen unseren Klassen und der Datenbank.
 /// Jede DbSet-Eigenschaft steht für eine Tabelle.
 ///
+/// Er erbt von IdentityDbContext. Damit kommen die Tabellen für Benutzer und Rollen
+/// (AspNetUsers, AspNetRoles, ...) automatisch dazu.
+///
 /// Er erfüllt auch IUnitOfWork: SaveChangesAsync schreibt alle Änderungen
 /// in einer einzigen Transaktion in die Datenbank.
 /// </summary>
 public sealed class CalTrackDbContext(DbContextOptions<CalTrackDbContext> options)
-    : DbContext(options), IUnitOfWork
+    : IdentityDbContext<AppUser>(options), IUnitOfWork
 {
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<DeviceType> DeviceTypes => Set<DeviceType>();
@@ -25,6 +30,9 @@ public sealed class CalTrackDbContext(DbContextOptions<CalTrackDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Zuerst die Identity-Tabellen konfigurieren lassen. Muss als Erstes stehen.
+        base.OnModelCreating(modelBuilder);
+
         // Lädt alle Konfigurationsklassen aus dem Ordner "Configurations" automatisch.
         // Jede Klasse beschreibt eine Tabelle (Spalten, Längen, Indizes, Beziehungen).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CalTrackDbContext).Assembly);
