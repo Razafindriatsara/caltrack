@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CalTrack.Api/CalTrack.Api.csproj" />
+    <Project Path="src/CalTrack.Application/CalTrack.Application.csproj" />
+    <Project Path="src/CalTrack.Domain/CalTrack.Domain.csproj" />
+    <Project Path="src/CalTrack.Infrastructure/CalTrack.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CalTrack.Domain.Tests/CalTrack.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

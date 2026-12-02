@@ -1,0 +1,86 @@
+# Beispielanfragen zum Ausprobieren.
+# Visual Studio und Rider zeigen über jeder Anfrage einen "Senden"-Knopf.
+# In VS Code geht das mit der Erweiterung "REST Client".
+# Vorher: Datenbank starten (docker compose up -d) und die API starten.
+
+@base = http://localhost:5275
+
+### Läuft die API?
+GET {{base}}/health
+
+### Alle Gerätearten
+GET {{base}}/api/device-types
+
+### Neue Geräteart
+POST {{base}}/api/device-types
+Content-Type: application/json
+
+{
+  "name": "Funktionsgenerator",
+  "calibrationIntervalMonths": 12
+}
+
+### Alle Standorte
+GET {{base}}/api/locations
+
+### Neuer Standort
+POST {{base}}/api/locations
+Content-Type: application/json
+
+{
+  "building": "C",
+  "room": "0.08"
+}
+
+### Geräteliste, Seite 1
+GET {{base}}/api/devices?page=1&pageSize=20
+
+### Suche nach "multi" (Groß- und Kleinschreibung egal)
+GET {{base}}/api/devices?search=multi
+
+### Nur freie Geräte
+GET {{base}}/api/devices?status=Available
+
+### Neues Gerät
+# Ids aus den Antworten oben einsetzen.
+POST {{base}}/api/devices
+Content-Type: application/json
+
+{
+  "inventoryNumber": "INV-0100",
+  "name": "Funktionsgenerator 25 MHz",
+  "manufacturer": "Muster Instruments",
+  "serialNumber": "FG-30011",
+  "deviceTypeId": "ID-DER-GERAETEART",
+  "locationId": "ID-DES-STANDORTS"
+}
+
+### Gerätedetails
+GET {{base}}/api/devices/ID-DES-GERAETS
+
+### Darf das Gerät heute ausgeliehen werden?
+GET {{base}}/api/devices/ID-DES-GERAETS/availability
+
+### Kalibrierung eintragen
+POST {{base}}/api/devices/ID-DES-GERAETS/calibrations
+Content-Type: application/json
+
+{
+  "calibratedOn": "2026-12-01",
+  "result": "Passed",
+  "inspector": "Kalibrierlabor Süd"
+}
+
+### Kalibrierprotokoll
+GET {{base}}/api/devices/ID-DES-GERAETS/calibrations
+
+### Standort ändern
+PUT {{base}}/api/devices/ID-DES-GERAETS/location
+Content-Type: application/json
+
+{
+  "locationId": "ID-DES-STANDORTS"
+}
+
+### Ausmustern
+POST {{base}}/api/devices/ID-DES-GERAETS/retire

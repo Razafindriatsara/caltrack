@@ -1,0 +1,28 @@
+# Startet die Datenbank für die Entwicklung.
+# Befehl: docker compose up -d
+# Danach läuft PostgreSQL auf localhost:5432.
+# Die API kommt in Etappe 4 als zweiter Dienst dazu.
+
+services:
+  db:
+    image: postgres:17
+    container_name: caltrack-db
+    environment:
+      # Nur Entwicklungswerte. Im echten Betrieb kommen Passwörter nie ins Repo.
+      POSTGRES_DB: caltrack
+      POSTGRES_USER: caltrack
+      POSTGRES_PASSWORD: caltrack_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      # Die Daten bleiben erhalten, auch wenn der Container neu startet.
+      - caltrack-data:/var/lib/postgresql/data
+    healthcheck:
+      # Docker prüft regelmäßig, ob die Datenbank antwortet.
+      test: ["CMD-SHELL", "pg_isready -U caltrack -d caltrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  caltrack-data:
